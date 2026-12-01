@@ -411,7 +411,7 @@ async function prompt(session: Session, text: string, turn: Turn): Promise<strin
       say(session.id, `Slept ${String(n)} s.`)
       return 'end_turn'
     }
-    // A message written in pieces (docs/specs/assistant-ui.md, U123): each base64 piece decoded and said as one chunk,
+    // A message written in pieces (docs/specs/assistant-ui.md, U124): each base64 piece decoded and said as one chunk,
     // N seconds after the one before — what the person sees of a message still streaming.
     case '/chunks': {
       const seconds = Math.max(0, Math.min(60, Number(argument) || 0))

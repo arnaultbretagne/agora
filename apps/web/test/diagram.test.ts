@@ -1,4 +1,4 @@
-// docs/specs/assistant-ui.md, acceptance case U123 at the unit level: which ```mermaid blocks are drawn, their spans
+// docs/specs/assistant-ui.md, acceptance case U124 at the unit level: which ```mermaid blocks are drawn, their spans
 // given by react-markdown as both Markdown renderers parse them (remark-gfm). The browser cases are in
 // browser/screen.test.ts.
 import assert from 'node:assert/strict'
@@ -27,7 +27,7 @@ function block(markdown: string): { code: string; span: Span | undefined } {
 const FLOW = 'flowchart LR\n  A[Start] --> B[Done]'
 const SEQUENCE = 'sequenceDiagram\n  Alice->>Bob: Hello\n  Bob-->>Alice: Hi'
 
-test('U123 a mermaid block whose fence is open, as a message still streaming shows it, is not drawn; the same block closed is', async () => {
+test('U124 a mermaid block whose fence is open, as a message still streaming shows it, is not drawn; the same block closed is', async () => {
   assert.equal(await loadType('flowchart'), true)
   const closed = {
     'closed, text after': `Here:\n\`\`\`mermaid\n${FLOW}\n\`\`\`\nThat is all.`,
@@ -59,7 +59,7 @@ test('U123 a mermaid block whose fence is open, as a message still streaming sho
   }
 })
 
-test('U123 a mermaid block is drawn once its type’s code is loaded and Pele parses it: before, or invalid, it is not', async () => {
+test('U124 a mermaid block is drawn once its type’s code is loaded and Pele parses it: before, or invalid, it is not', async () => {
   assert.equal(diagramType(SEQUENCE), 'sequence')
   assert.equal(drawable(SEQUENCE, undefined), false, 'the sequence diagram’s code not loaded yet')
   assert.equal(await loadType('sequence'), true)

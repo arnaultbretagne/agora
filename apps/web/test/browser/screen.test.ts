@@ -1,4 +1,4 @@
-// docs/specs/assistant-ui.md, acceptance cases U16–U24, U27–U29, U34–U41, U43, U44, U46, U50, U52–U59, U61–U65, U67, U69–U76, U78–U83, U85–U97, U101, U102, U104–U111, U115–U117, U121–U125: the built client in a real browser (Playwright's
+// docs/specs/assistant-ui.md, acceptance cases U16–U24, U27–U29, U34–U41, U43, U44, U46, U50, U52–U59, U61–U65, U67, U69–U76, U78–U83, U85–U97, U101, U102, U104–U111, U115–U117, U122–U126: the built client in a real browser (Playwright's
 // Chromium), against the real server — the log on PostgreSQL, the mechanics on FakeKube, real bridges and
 // the mock agent. Run from the log package, which provisions the database: `npm run test:browser`.
 import assert from 'node:assert/strict'
@@ -3048,7 +3048,7 @@ async function consoleErrors(page: Page): Promise<string[]> {
   return errors
 }
 
-test('U121 an agent’s message holding a flowchart and a sequence diagram in ```mermaid blocks: each an SVG drawn by Pele in place of its code block, its labels in it', async () => {
+test('U122 an agent’s message holding a flowchart and a sequence diagram in ```mermaid blocks: each an SVG drawn by Pele in place of its code block, its labels in it', async () => {
   const page = await fresh()
   await started(page, 'before the diagrams')
   await send(page, chunks(0, TWO_DIAGRAMS))
@@ -3069,7 +3069,7 @@ test('U121 an agent’s message holding a flowchart and a sequence diagram in ``
   await page.context().close()
 })
 
-test('U122 the same blocks in a delegate’s last message, opened in its delegator’s thread (the Markdown of a delegate’s text and of a report): the same two diagrams', async () => {
+test('U123 the same blocks in a delegate’s last message, opened in its delegator’s thread (the Markdown of a delegate’s text and of a report): the same two diagrams', async () => {
   const page = await fresh()
   await delegating(page, 'before the delegate’s diagrams')
   await send(page, delegateCall({ instructions: `Diagrams\n${TWO_DIAGRAMS}`, harness: 'mock' }))
@@ -3089,7 +3089,7 @@ test('U122 the same blocks in a delegate’s last message, opened in its delegat
   await page.context().close()
 })
 
-test('U123 an invalid mermaid block, then one still streaming: each a code block, no error in the console, the screen whole; the streamed one a diagram once its block is whole', async () => {
+test('U124 an invalid mermaid block, then one still streaming: each a code block, no error in the console, the screen whole; the streamed one a diagram once its block is whole', async () => {
   const page = await fresh()
   const errors = await consoleErrors(page)
   await started(page, 'before the broken diagram')
@@ -3123,7 +3123,7 @@ test('U123 an invalid mermaid block, then one still streaming: each a code block
   await page.context().close()
 })
 
-test('U124 a diagram drawn in the light theme, then dark from the theme switch, then light again: its colours the theme’s each time, the same SVG, no reload', async () => {
+test('U125 a diagram drawn in the light theme, then dark from the theme switch, then light again: its colours the theme’s each time, the same SVG, no reload', async () => {
   const page = await fresh()
   await started(page, 'before the themed diagram')
   await send(page, chunks(0, `Themed:\n\n\`\`\`mermaid\n${FLOWCHART}\n\`\`\`\n\nThemed.`))
@@ -3155,7 +3155,7 @@ test('U124 a diagram drawn in the light theme, then dark from the theme switch, 
   await page.context().close()
 })
 
-test('U125 a diagram whose clicks go to javascript: and call a function, and whose labels hold <script> and an <img> with onerror: drawn, nothing of it executed; its https link kept', async () => {
+test('U126 a diagram whose clicks go to javascript: and call a function, and whose labels hold <script> and an <img> with onerror: drawn, nothing of it executed; its https link kept', async () => {
   const page = await fresh()
   const errors = await consoleErrors(page)
   let dialogs = 0
