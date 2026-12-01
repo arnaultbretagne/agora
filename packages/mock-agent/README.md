@@ -7,6 +7,7 @@ under `$HOME/.mock-agent/sessions/`, read back at `session/resume` and `session/
 | --- | --- |
 | free text | Numbered echo, with the previous message. |
 | `/sleep N` | One chunk per second for N seconds. |
+| `/chunks N B64 …` | Each base64 piece decoded and said as one chunk, N seconds after the one before: a message still streaming. |
 | `/silence N` | Nothing for N seconds, then an answer. |
 | `/permission` | Asks for a permission and waits for the answer. |
 | `/withdraw N` | Asks for a permission, withdraws it N seconds on by `$/cancel_request`, then says the answer it still gets. |
