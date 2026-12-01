@@ -1,4 +1,4 @@
-// docs/specs/assistant-ui.md, acceptance cases U16–U24, U27–U29, U34–U41, U43, U44, U46, U50, U52–U59, U61–U65, U67, U69–U76, U78–U83, U85–U97, U101, U102, U104–U111, U115–U117: the built client in a real browser (Playwright's
+// docs/specs/assistant-ui.md, acceptance cases U16–U24, U27–U29, U34–U41, U43, U44, U46, U50, U52–U59, U61–U65, U67, U69–U76, U78–U83, U85–U97, U101, U102, U104–U111, U115–U117, U121–U125: the built client in a real browser (Playwright's
 // Chromium), against the real server — the log on PostgreSQL, the mechanics on FakeKube, real bridges and
 // the mock agent. Run from the log package, which provisions the database: `npm run test:browser`.
 import assert from 'node:assert/strict'
@@ -3014,5 +3014,190 @@ test('U111 RespondElicitation answered 503 once, for a select then for a Questio
   await flow.getByRole('button', { name: 'Answer' }).click()
   await thread(page).getByText('Elicitation: accept {"question_0":"PostgreSQL","question_1":["Lint"]}.').waitFor()
   await thread(page).locator('[data-form="flow"][data-form-status="answered"] [data-state="receipt"]').waitFor()
+  await page.context().close()
+})
+
+/** What the mock agent is told to say, in pieces `seconds` apart (packages/mock-agent, `/chunks`). */
+const chunks = (seconds: number, ...pieces: string[]) => `/chunks ${String(seconds)} ${pieces.map((piece) => Buffer.from(piece).toString('base64')).join(' ')}`
+const FLOWCHART = 'flowchart LR\n  Plan[Plan the work] --> Build[Build it] --> Ship[Ship it]'
+const SEQUENCE = 'sequenceDiagram\n  Person->>Agent: Draw it\n  Agent-->>Person: Drawn'
+/** A flowchart and a sequence diagram, each its ```mermaid block, then a line after them. */
+const TWO_DIAGRAMS = `Two diagrams:\n\n\`\`\`mermaid\n${FLOWCHART}\n\`\`\`\n\n\`\`\`mermaid\n${SEQUENCE}\n\`\`\`\n\nThat is all.`
+/** The agent's last response. */
+const lastResponse = (page: Page) => page.locator('main [data-role="assistant"]').last()
+/** The diagrams in a part of the page: each one's SVG, its type, and its labels' text. */
+const diagramsIn = (scope: Locator) =>
+  scope.locator('[data-diagram] > svg').evaluateAll((svgs) =>
+    svgs.map((svg) => ({ classes: svg.getAttribute('class'), role: svg.getAttribute('aria-roledescription'), text: [...svg.querySelectorAll('text')].map((t) => t.textContent!.trim()).filter((t) => t !== '') })),
+  )
+/** The code blocks of a part of the page holding mermaid source: their text. */
+const mermaidCode = (scope: Locator) => scope.locator('pre code').evaluateAll((codes) => codes.map((c) => c.textContent!).filter((t) => /flowchart|sequenceDiagram/.test(t)))
+/**
+ * The errors the page writes to its console, and those it throws; `console.error` called once to show they are seen.
+ * Left out: the 404s of `/api/push`, which every page meets on this server, run without VAPID keys (docs/specs/notifications.md).
+ */
+async function consoleErrors(page: Page): Promise<string[]> {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !new URL(message.location().url || 'about:blank').pathname.startsWith('/api/push')) errors.push(message.text())
+  })
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.evaluate(() => console.error('the probe'))
+  await until('the probe seen', async () => errors.includes('the probe'))
+  errors.splice(errors.indexOf('the probe'), 1)
+  return errors
+}
+
+test('U121 an agent’s message holding a flowchart and a sequence diagram in ```mermaid blocks: each an SVG drawn by Pele in place of its code block, its labels in it', async () => {
+  const page = await fresh()
+  await started(page, 'before the diagrams')
+  await send(page, chunks(0, TWO_DIAGRAMS))
+  const response = lastResponse(page)
+  await response.getByText('That is all.').waitFor()
+  await until('both drawn', async () => (await diagramsIn(response)).length === 2)
+  const [flow, sequence] = await diagramsIn(response)
+  assert.equal(flow!.classes, 'pele pele-flowchart')
+  assert.equal(flow!.role, 'flowchart')
+  assert.deepEqual(flow!.text, ['Plan the work', 'Build it', 'Ship it'])
+  assert.equal(sequence!.classes, 'pele pele-sequence')
+  for (const label of ['Person', 'Agent', 'Draw it', 'Drawn']) assert.ok(sequence!.text.includes(label), `${label} in ${JSON.stringify(sequence!.text)}`)
+  // In place of the code: no code block holds their source; each keeps its header, its language and Copy.
+  assert.deepEqual(await mermaidCode(response), [])
+  assert.equal(await response.locator('.aui-code-header-language').filter({ hasText: 'mermaid' }).count(), 2)
+  assert.equal(await response.locator('[data-diagram]').evaluateAll((d) => d.every((e) => e.previousElementSibling?.classList.contains('aui-code-header-root'))), true)
+  await shot(page, 'u121-diagrams')
+  await page.context().close()
+})
+
+test('U122 the same blocks in a delegate’s last message, opened in its delegator’s thread (the Markdown of a delegate’s text and of a report): the same two diagrams', async () => {
+  const page = await fresh()
+  await delegating(page, 'before the delegate’s diagrams')
+  await send(page, delegateCall({ instructions: `Diagrams\n${TWO_DIAGRAMS}`, harness: 'mock' }))
+  const said = messageLine(page, 'From Diagrams · ')
+  await said.getByText('From Diagrams · Echo #1: Diagrams', { exact: true }).waitFor()
+  await lineButton(said).click()
+  const text = said.locator('[data-message-text]')
+  await text.getByText('That is all.').waitFor()
+  await until('both drawn', async () => (await diagramsIn(text)).length === 2)
+  const [flow, sequence] = await diagramsIn(text)
+  assert.equal(flow!.classes, 'pele pele-flowchart')
+  assert.deepEqual(flow!.text, ['Plan the work', 'Build it', 'Ship it'])
+  assert.equal(sequence!.classes, 'pele pele-sequence')
+  for (const label of ['Person', 'Agent', 'Draw it', 'Drawn']) assert.ok(sequence!.text.includes(label), `${label} in ${JSON.stringify(sequence!.text)}`)
+  assert.deepEqual(await mermaidCode(text), [])
+  await shot(page, 'u122-delegate-diagrams')
+  await page.context().close()
+})
+
+test('U123 an invalid mermaid block, then one still streaming: each a code block, no error in the console, the screen whole; the streamed one a diagram once its block is whole', async () => {
+  const page = await fresh()
+  const errors = await consoleErrors(page)
+  await started(page, 'before the broken diagram')
+  // Invalid: its code block, and the text after it.
+  await send(page, chunks(0, 'Broken:\n\n```mermaid\nflowchart LR\n  Start[Start] --> Stop[\n```\n\nAfter the broken one.'))
+  await lastResponse(page).getByText('After the broken one.').waitFor()
+  const broken = page.locator('main [data-role="assistant"]').nth((await page.locator('main [data-role="assistant"]').count()) - 1)
+  assert.deepEqual(await mermaidCode(broken), ['flowchart LR\n  Start[Start] --> Stop[\n'])
+  assert.equal(await broken.locator('[data-diagram]').count(), 0)
+  assert.equal(await broken.locator('.aui-code-header-language').innerText(), 'mermaid')
+  await shot(page, 'u123-invalid')
+  // Streaming: a flowchart Pele could draw, its fence still open for 4 s, then closed.
+  await send(page, chunks(4, 'Streaming:\n\n```mermaid\nflowchart LR\n  Draft[Draft] --> Review[Review]\n', '```\n\nStreamed.'))
+  await thread(page).getByText('Streaming:').waitFor()
+  const streaming = lastResponse(page)
+  await until('the open block shown', async () => (await mermaidCode(streaming)).some((t) => t.includes('Draft[Draft] --> Review[Review]')))
+  assert.equal(await streaming.locator('[data-diagram]').count(), 0)
+  assert.equal(await cancelButton(page).isVisible(), true, 'the turn still running')
+  assert.equal(await streaming.getByText('Streamed.').count(), 0, 'its block not whole yet')
+  await shot(page, 'u123-streaming')
+  await streaming.getByText('Streamed.').waitFor()
+  await until('drawn once whole', async () => (await diagramsIn(streaming)).length === 1)
+  assert.deepEqual((await diagramsIn(streaming))[0]!.text, ['Draft', 'Review'])
+  assert.deepEqual(await mermaidCode(streaming), [])
+  // The broken one is still its code block, the thread and the composer whole.
+  assert.deepEqual(await mermaidCode(broken), ['flowchart LR\n  Start[Start] --> Stop[\n'])
+  await cancelButton(page).waitFor({ state: 'detached' })
+  assert.equal(await composerInput(page).isEnabled(), true)
+  await shot(page, 'u123-drawn')
+  assert.deepEqual(errors, [])
+  await page.context().close()
+})
+
+test('U124 a diagram drawn in the light theme, then dark from the theme switch, then light again: its colours the theme’s each time, the same SVG, no reload', async () => {
+  const page = await fresh()
+  await started(page, 'before the themed diagram')
+  await send(page, chunks(0, `Themed:\n\n\`\`\`mermaid\n${FLOWCHART}\n\`\`\`\n\nThemed.`))
+  const response = lastResponse(page)
+  await response.getByText('Themed.').waitFor()
+  const svg = response.locator('[data-diagram] > svg')
+  await svg.waitFor()
+  const colours = () =>
+    svg.evaluate((s) => {
+      const style = (e: Element | null) => getComputedStyle(e!)
+      return { node: style(s.querySelector('.pele-node rect')).fill, border: style(s.querySelector('.pele-node rect')).stroke, label: style(s.querySelector('.pele-label')).fill, edge: style(s.querySelector('.pele-edge path')).stroke }
+    })
+  // The same page and the same SVG throughout: a mark on each that a reload or a new drawing would lose.
+  await page.evaluate(() => ((window as unknown as { themed: boolean }).themed = true))
+  await svg.evaluate((s) => s.setAttribute('data-themed', ''))
+  const light = await colours()
+  // --muted, --foreground and --muted-foreground of each theme (src/index.css); the border a mix of the foreground.
+  assert.deepEqual({ node: light.node, label: light.label, edge: light.edge }, { node: 'rgb(239, 233, 222)', label: 'rgb(20, 20, 19)', edge: 'rgb(108, 106, 100)' })
+  await shot(page, 'u124-light')
+  await toggle(page, 'dark')
+  const dark = await colours()
+  assert.deepEqual({ node: dark.node, label: dark.label, edge: dark.edge }, { node: 'rgb(37, 35, 32)', label: 'rgb(250, 249, 245)', edge: 'rgb(160, 157, 150)' })
+  assert.notEqual(dark.border, light.border)
+  await shot(page, 'u124-dark')
+  await toggle(page, 'light')
+  assert.deepEqual(await colours(), light)
+  assert.equal(await page.evaluate(() => (window as unknown as { themed?: boolean }).themed), true, 'no reload')
+  assert.equal(await response.locator('[data-diagram] > svg[data-themed]').count(), 1, 'not drawn again')
+  await page.context().close()
+})
+
+test('U125 a diagram whose clicks go to javascript: and call a function, and whose labels hold <script> and an <img> with onerror: drawn, nothing of it executed; its https link kept', async () => {
+  const page = await fresh()
+  const errors = await consoleErrors(page)
+  let dialogs = 0
+  page.on('dialog', (dialog) => {
+    dialogs++
+    void dialog.dismiss()
+  })
+  await started(page, 'before the hostile diagram')
+  const hostile = [
+    'flowchart LR',
+    '  Safe[Safe node] --> Trap["<script>window.hostile = \'script\'</script>Trap"]',
+    '  Img["<img src=x onerror=window.hostile=\'img\'>Image"] --> Link[A link]',
+    '  click Safe href "javascript:window.hostile=\'href\'"',
+    '  click Trap call alert("call")',
+    '  click Img "javascript:alert(\'img\')"',
+    '  click Link href "https://example.org/"',
+  ].join('\n')
+  await send(page, chunks(0, `Hostile:\n\n\`\`\`mermaid\n${hostile}\n\`\`\`\n\nHostile done.`))
+  const response = lastResponse(page)
+  await response.getByText('Hostile done.').waitFor()
+  const svg = response.locator('[data-diagram] > svg')
+  await svg.waitFor()
+  const drawn = await svg.evaluate((s) => ({
+    labels: [...s.querySelectorAll('text')].map((t) => t.textContent!.trim()),
+    elements: [...s.querySelectorAll('script, img, image, iframe, foreignObject, object, embed')].map((e) => e.tagName),
+    handlers: [...s.querySelectorAll('*')].flatMap((e) => [...e.attributes].filter((a) => a.name.startsWith('on')).map((a) => `${e.tagName} ${a.name}`)),
+    links: [...s.querySelectorAll('a')].map((a) => a.getAttribute('href') ?? a.getAttribute('xlink:href')),
+  }))
+  assert.ok(drawn.labels.includes('Safe node'), JSON.stringify(drawn.labels))
+  assert.ok(drawn.labels.some((l) => l.endsWith('Trap')), JSON.stringify(drawn.labels))
+  assert.deepEqual(drawn.elements, [])
+  assert.deepEqual(drawn.handlers, [])
+  // Click statements are honoured for a safe scheme: the https link is there, and it alone.
+  assert.deepEqual(drawn.links, ['https://example.org/'])
+  // No raw HTML anywhere in the response: the label's markup never became elements.
+  assert.equal(await response.locator('script, img').count(), 0)
+  for (const label of ['Safe node', 'Trap', 'Image']) await svg.locator('.pele-node').filter({ hasText: label }).click()
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => (window as unknown as { hostile?: string }).hostile), undefined)
+  assert.equal(dialogs, 0)
+  assert.equal(new URL(page.url()).origin, server.url)
+  assert.deepEqual(errors, [])
+  await shot(page, 'u125-hostile')
   await page.context().close()
 })
