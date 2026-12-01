@@ -66,7 +66,8 @@ the data; the interface hides the rest.
 | prompt-library | **Agora** | prompts saved by Agora | — |
 | activity-graph | **Agora** | log statistics | — |
 | quota-banner | **Agora** | the accounts' limits, read by the server from each provider (`credentials.md`, "Limits") | Not ACP: a harness's own report of them is not standard. |
-| math-block, diagram, mermaid-diagram, shiki-highlighter | **Agora** | Markdown text rendering | — |
+| mermaid-diagram | **Agora** | Markdown text rendering: a ```` ```mermaid ```` block | Implemented: drawn by Pele, not mermaid.js, in every Markdown the client shows; a block still streaming or invalid stays code (`assistant-ui.md`, "Diagrams"). |
+| math-block, diagram, shiki-highlighter | **Agora** | Markdown text rendering | — |
 | read-aloud | **Agora** | browser speech synthesis | — |
 | chat-panel, empty-state, scroll-anchor, conversation-map, day-separator, command-palette, launcher-bubble, mobile-composer, onboarding | **Agora** | interface only | — |
 | edit-message, message-branches, regenerate-menu | **No** | — | No editing and no going back. `session/fork` is unstable. |

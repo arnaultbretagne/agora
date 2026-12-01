@@ -16,7 +16,8 @@ user's actions into commands.**
 | assistant-ui | `useExternalStoreRuntime`, the primitives, and the registry components. |
 
 Registry components are copied into `apps/web` (`npx assistant-ui add <name>`, shadcn model) and
-modified freely. Only `@assistant-ui/react` and `@assistant-ui/react-markdown` are dependencies.
+modified freely. Only `@assistant-ui/react` and `@assistant-ui/react-markdown` are dependencies. Mermaid diagrams
+are drawn by Pele (`pele`), not mermaid.js ("Diagrams").
 
 The client invents no state: a message the user writes appears once the server has saved it, the
 one that starts an execution included ("Sending"). A command's effect is read in the thread, never
@@ -307,7 +308,7 @@ when the line opens, a shimmer while it runs, a quiet note on the right.
 
 | Element `type` | Part | Shown as |
 | --- | --- | --- |
-| `agent_message_chunk` | `text`: its `text` | `MarkdownText` (registry) |
+| `agent_message_chunk` | `text`: its `text` | `MarkdownText` (registry), its ```` ```mermaid ```` blocks drawn ("Diagrams") |
 | `agent_thought_chunk` | `reasoning`: its `text`; consecutive ones grouped | a "reasoning" line ("thinking" while it runs), opening onto the text |
 | `tool` | `tool-call` (below) | its line (below), opening onto its todo list, its diffs (`DiffViewer`, registry), its output, or else its command or input |
 | `permission` | the `approval` of the tool call with the same `toolCallId`; a tool call of its own, from `params.toolCall`, when there is none | while pending, a card under the tool's line: the agent's options, in its order, by its names |
@@ -420,6 +421,20 @@ Tool calls in a row fold under one trace line.
 | `pending` | an empty circle |
 | `in_progress` | a turning circle |
 | `completed` | a check, the text struck through |
+
+### Diagrams
+
+A fenced block whose language is `mermaid` is drawn as a diagram wherever the client shows Markdown: an agent's
+text (`MarkdownText`) and the rest (`Markdown`: a message received, a delegate's text or a report, an approval's proposal). The
+drawing is Pele's — `pele`, Obsidian's renderer of Mermaid's syntax, MIT, with no dependency —, through its lazy
+entry: each diagram type's code is fetched the first time a block of that type is shown.
+
+| Element | Rule |
+| --- | --- |
+| Drawn | An SVG in place of the code block: in an agent's text under the block's header, `mermaid` and Copy, which copies its source; elsewhere alone, in a frame. As wide as its column at most, drawn again when the column's width changes. No zoom, no export, no editing. |
+| Not drawn | The block stays a code block while its closing fence has not come — a message still streaming —, while its type's code loads, and when Pele refuses its text: no type it knows, a syntax error, one of its limits (50,000 characters of source). Nothing says why, and nothing goes to the console. Whole and valid, it is drawn. |
+| Colours | The theme's, through Pele's variables (`--pele-*`) set from the theme's own: nodes `muted`, text `foreground`, lines `muted-foreground`, highlights `primary`, borders a mix of the foreground. Switching the theme recolours it without drawing it again. Colours the diagram sets itself (`style`, `classDef`) stay its own. |
+| Safety | As the rest of the Markdown, which renders no raw HTML: a label is text, markup in it never an element; a `click` that calls a function is ignored; a link keeps Pele's schemes alone — `http`, `https`, `mailto`, `tel` —, never `javascript:`, `data:` nor `vbscript:`. Its SVG holds no script and no event handler. |
 
 ### Notices
 
@@ -644,6 +659,11 @@ What each registry element can receive from ACP is in `assistant-ui-elements.md`
 | U118 | In a browser at 1280 × 800, then on a phone's screen (390 × 844, touch): an open Workstream's model and access pickers opened in turn, then a draft's harness, model, role and access pickers | Each list's top below its trigger's bottom; or, only where the room between its trigger's bottom and the screen's is less than the list's height, the whole list above its trigger. Each list's position, height and room below told in the run's output. Once started, the harness a mark that opens nothing, and no role picker. |
 | U119 | The harnesses `claude-code`, `codex`, `opencode`, `antigravity`, `mock` and another | Named Claude Code, Codex, OpenCode, Antigravity, Mock agent, and the other by its own name; a mark each for the first four, all different, none for the mock nor the other, which get the robot. |
 | U120 | Offered `github:o/a:write`, `anthropic`, `zai`, `chatgpt`, `antigravity` and `internet` — an offer no server makes, a base profile never offered (`credentials.md`, "Base profiles") —; then `internet` alone | Internet first, the one service named; GitHub; each base profile by its own name, as any other profile offered, never "Anthropic", "z.ai", "ChatGPT" nor "Antigravity". Then Internet alone. |
+| U121 | In a browser, an agent's message holding a flowchart and a sequence diagram, each its ```` ```mermaid ```` block | Each an SVG of Pele's, `pele pele-flowchart` and `pele pele-sequence`, in place of its code block, under its header `mermaid`; the flowchart's labels, the sequence diagram's participants and messages, in its text; no code block holding their source. |
+| U122 | In a browser, the same blocks in a delegate's last message, opened in its delegator's thread (`Markdown`) | The same two diagrams, their labels in their text; no code block holding their source. |
+| U123 | A mermaid block whose fence is open — at its last line, after a newline, after an empty line, its closing fence half written, in a list, in a quote —, the same closed, and texts Pele cannot parse; in a browser, an agent's message with an invalid block, then a flowchart streamed with its fence open for 4 s, then closed | Open: not drawn; closed: drawn once its type's code is loaded, not before; invalid: not drawn. In the browser, the invalid one a code block, the text after it shown; the streamed one a code block while the turn runs, then a diagram, its labels; no error in the console, none thrown; the composer open after. |
+| U124 | In a browser, a diagram drawn in the light theme; the theme switched to dark from the account's menu, then back to light | Its nodes, labels and lines in each theme's `muted`, `foreground` and `muted-foreground`, its borders changed; back in light, the light colours again; the same SVG, never drawn again, the page never reloaded. |
+| U125 | In a browser, a flowchart whose `click` statements go to `javascript:`, call a function and go to `https://example.org/`, its labels holding a `<script>` and an `<img>` with `onerror` | Drawn, its labels as text; no script, image, frame or `foreignObject` in the SVG, no `on…` attribute, its one link the https one; its nodes clicked: nothing executed, no dialog, the page where it was, no error in the console. |
 
 **To be specified:** pagination of long threads; several operators, and who may read and write a
 Workstream; showing protocol elements (`acp`); model selection and slash commands; elements

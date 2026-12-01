@@ -117,6 +117,22 @@
   --warning: #d4a017;
 }
 
+/* A diagram drawn by Pele (src/components/assistant-ui/elements/mermaid-diagram.tsx) takes the theme's colours
+   through its variables: switching the theme recolours it without drawing it again. */
+[data-diagram] {
+  --pele-bg: var(--background);
+  --pele-fg: var(--foreground);
+  --pele-muted: var(--muted-foreground);
+  --pele-line: var(--muted-foreground);
+  --pele-surface: var(--muted);
+  --pele-surface-alt: var(--sidebar);
+  --pele-border: color-mix(in oklab, var(--foreground) 22%, transparent);
+  --pele-accent: var(--primary);
+  --pele-critical: var(--destructive);
+  --pele-error: var(--destructive);
+  --pele-font-mono: 'JetBrains Mono Variable', ui-monospace, Menlo, monospace;
+}
+
 /* The screen's frame on a phone (src/screen/viewport.ts): the visual viewport, and the home
    indicator's margin, gone while the keyboard is up. */
 :root {
