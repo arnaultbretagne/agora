@@ -411,6 +411,18 @@ async function prompt(session: Session, text: string, turn: Turn): Promise<strin
       say(session.id, `Slept ${String(n)} s.`)
       return 'end_turn'
     }
+    // A message written in pieces (docs/specs/assistant-ui.md, U123): each base64 piece decoded and said as one chunk,
+    // N seconds after the one before — what the person sees of a message still streaming.
+    case '/chunks': {
+      const seconds = Math.max(0, Math.min(60, Number(argument) || 0))
+      const pieces = text.trim().split(/\s+/).slice(2).map((piece) => Buffer.from(piece, 'base64').toString('utf8'))
+      for (const [i, piece] of pieces.entries()) {
+        if (i > 0 && (await pause(turn, seconds * 1000))) return 'cancelled'
+        say(session.id, piece)
+      }
+      remember(session, 'agent', pieces.join(''))
+      return 'end_turn'
+    }
     case '/silence': {
       if (await pause(turn, n * 1000)) return 'cancelled'
       remember(session, 'agent', `Done, after ${String(n)} s of silence.`)
