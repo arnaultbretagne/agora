@@ -1,5 +1,5 @@
-// docs/specs/assistant-ui.md, acceptance case U124 at the unit level: which ```mermaid blocks are drawn, their spans
-// given by react-markdown as both Markdown renderers parse them (remark-gfm). The browser cases are in
+// docs/specs/assistant-ui.md, acceptance case U124 at the unit level: which ```mermaid blocks are drawn, their fences
+// marked by `rehypeFences` as both Markdown renderers parse them (remark-gfm). The browser cases are in
 // browser/screen.test.ts.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
@@ -7,19 +7,18 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import { diagramType, drawable, fenceClosed, loadType, type Span } from '../src/agora/diagram.ts'
+import { codeText, diagramType, drawable, fenceOpen, loadType, rehypeFences } from '../src/agora/diagram.ts'
 
-/** The first code block of a Markdown text, as react-markdown hands it to a renderer: its text and its span. */
-function block(markdown: string): { code: string; span: Span | undefined } {
-  let found: { code: string; span: Span | undefined } | undefined
+/** The first code block of a Markdown text, as react-markdown hands it to a renderer: its text, its fence closed or not. */
+function block(markdown: string): { code: string; closed: boolean } {
+  let found: { code: string; closed: boolean } | undefined
   const components: Components = {
     code: ({ node }) => {
-      if (found === undefined && node !== undefined)
-        found = { code: node.children.map((child) => (child.type === 'text' ? child.value : '')).join(''), span: node.position }
+      if (found === undefined && node !== undefined) found = { code: codeText(node), closed: !fenceOpen(node) }
       return null
     },
   }
-  renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm], components }, markdown))
+  renderToStaticMarkup(createElement(ReactMarkdown, { remarkPlugins: [remarkGfm], rehypePlugins: [rehypeFences], components }, markdown))
   assert.ok(found, `a code block in ${JSON.stringify(markdown)}`)
   return found
 }
@@ -48,24 +47,27 @@ test('U124 a mermaid block whose fence is open, as a message still streaming sho
     'open, nothing after its info string': 'Here:\n```mermaid\n',
   }
   for (const [name, markdown] of Object.entries(closed)) {
-    const { code, span } = block(markdown)
-    assert.equal(fenceClosed(code, span), true, name)
-    assert.equal(drawable(code, span), true, name)
+    const { code, closed } = block(markdown)
+    assert.equal(closed, true, name)
+    assert.equal(drawable(code, closed), true, name)
   }
   for (const [name, markdown] of Object.entries(open)) {
-    const { code, span } = block(markdown)
-    assert.equal(fenceClosed(code, span), false, name)
-    assert.equal(drawable(code, span), false, name)
+    const { code, closed } = block(markdown)
+    assert.equal(closed, false, name)
+    assert.equal(drawable(code, closed), false, name)
   }
+  // Another language's block is left unmarked.
+  assert.equal(block('```ts\nconst a = 1').closed, true)
+  assert.equal(renderToStaticMarkup(createElement(ReactMarkdown, { rehypePlugins: [rehypeFences] }, '```ts\nconst a = 1')).includes('data-fence'), false)
 })
 
 test('U124 a mermaid block is drawn once its type’s code is loaded and Pele parses it: before, or invalid, it is not', async () => {
   assert.equal(diagramType(SEQUENCE), 'sequence')
-  assert.equal(drawable(SEQUENCE, undefined), false, 'the sequence diagram’s code not loaded yet')
+  assert.equal(drawable(SEQUENCE, true), false, 'the sequence diagram’s code not loaded yet')
   assert.equal(await loadType('sequence'), true)
   assert.equal(await loadType('flowchart'), true)
   assert.equal(await loadType(null), false)
-  for (const text of [FLOW, SEQUENCE]) assert.equal(drawable(text, undefined), true, JSON.stringify(text))
+  for (const text of [FLOW, SEQUENCE]) assert.equal(drawable(text, true), true, JSON.stringify(text))
   for (const text of ['flowchart LR\n  A[Start] --> B[', 'sequenceDiagram\n  Alice->>', 'not a diagram at all', ''])
-    assert.equal(drawable(text, undefined), false, JSON.stringify(text))
+    assert.equal(drawable(text, true), false, JSON.stringify(text))
 })

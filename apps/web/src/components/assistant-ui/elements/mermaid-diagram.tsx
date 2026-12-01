@@ -6,15 +6,15 @@ import type { SyntaxHighlighterProps } from '@assistant-ui/react-markdown'
 import { mount, registered } from 'pele/lazy'
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react'
 
-import { diagramType, drawable, fenceClosed, loadType, type Span } from '@/agora/diagram'
+import { diagramType, drawable, fenceOpen, loadType } from '@/agora/diagram'
 import { cn } from '@/lib/utils'
 
 /**
  * The diagram, or `fallback` — the block as code — while it cannot be drawn: its fence still open, its type's code
  * still loading, its text one Pele refuses, or a drawing that failed.
  */
-export const Diagram: FC<{ code: string; span: Span | undefined; fallback: ReactNode; className?: string }> = ({ code, span, fallback, className }) => {
-  const type = fenceClosed(code, span) ? diagramType(code) : null
+export const Diagram: FC<{ code: string; closed: boolean; fallback: ReactNode; className?: string }> = ({ code, closed, fallback, className }) => {
+  const type = closed ? diagramType(code) : null
   // Drawn again once its type's code is there.
   const [, setLoads] = useState(0)
   useEffect(() => {
@@ -27,7 +27,7 @@ export const Diagram: FC<{ code: string; span: Span | undefined; fallback: React
       live = false
     }
   }, [type])
-  const draw = drawable(code, span)
+  const draw = drawable(code, closed)
   const [failed, setFailed] = useState<string | null>(null)
   if (!draw || failed === code) return fallback
   return <Drawn code={code} onError={() => setFailed(code)} className={className} />
@@ -52,7 +52,7 @@ const Drawn: FC<{ code: string; onError: () => void; className?: string }> = ({ 
 export const MermaidDiagram: FC<SyntaxHighlighterProps> = ({ node, components: { Pre, Code }, code }) => (
   <Diagram
     code={code}
-    span={node?.position}
+    closed={!fenceOpen(node)}
     className="aui-md-diagram border-border/50 rounded-b-xl border border-t-0 p-3.5"
     fallback={
       <Pre>

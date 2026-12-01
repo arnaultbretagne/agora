@@ -76,7 +76,7 @@ before(async () => {
   }
   // Room for every case's sandbox: a stopped one counts until its deadline.
   // Approvals of 12 s: one is answered at once, or left to expire (U61–U63).
-  server = await Server.start({ db, api: c.api, keys: c.keys, env: { MAX_ACTIVE: '100', MCP_PORT: String(mcpPort), APPROVAL_SECONDS: '12', ...credentials, ...merge, ROLES_DIR: roles } })
+  server = await Server.start({ db, api: c.api, keys: c.keys, env: { MAX_ACTIVE: '120', MCP_PORT: String(mcpPort), APPROVAL_SECONDS: '12', ...credentials, ...merge, ROLES_DIR: roles } })
   // The Pods push their anchor to the server's receiver, as in the cluster.
   c.kube.anchorUrl = server.anchorUrl
   browser = await chromium.launch()
@@ -3065,7 +3065,7 @@ test('U122 an agent’s message holding a flowchart and a sequence diagram in ``
   assert.deepEqual(await mermaidCode(response), [])
   assert.equal(await response.locator('.aui-code-header-language').filter({ hasText: 'mermaid' }).count(), 2)
   assert.equal(await response.locator('[data-diagram]').evaluateAll((d) => d.every((e) => e.previousElementSibling?.classList.contains('aui-code-header-root'))), true)
-  await shot(page, 'u121-diagrams')
+  await shot(page, 'u122-diagrams')
   await page.context().close()
 })
 
@@ -3085,7 +3085,7 @@ test('U123 the same blocks in a delegate’s last message, opened in its delegat
   assert.equal(sequence!.classes, 'pele pele-sequence')
   for (const label of ['Person', 'Agent', 'Draw it', 'Drawn']) assert.ok(sequence!.text.includes(label), `${label} in ${JSON.stringify(sequence!.text)}`)
   assert.deepEqual(await mermaidCode(text), [])
-  await shot(page, 'u122-delegate-diagrams')
+  await shot(page, 'u123-delegate-diagrams')
   await page.context().close()
 })
 
@@ -3100,25 +3100,28 @@ test('U124 an invalid mermaid block, then one still streaming: each a code block
   assert.deepEqual(await mermaidCode(broken), ['flowchart LR\n  Start[Start] --> Stop[\n'])
   assert.equal(await broken.locator('[data-diagram]').count(), 0)
   assert.equal(await broken.locator('.aui-code-header-language').innerText(), 'mermaid')
-  await shot(page, 'u123-invalid')
+  await shot(page, 'u124-invalid')
   // Streaming: a flowchart Pele could draw, its fence still open for 4 s, then closed.
-  await send(page, chunks(4, 'Streaming:\n\n```mermaid\nflowchart LR\n  Draft[Draft] --> Review[Review]\n', '```\n\nStreamed.'))
+  // Its fence closed while the turn still runs: drawn before the message ends.
+  await send(page, chunks(4, 'Streaming:\n\n```mermaid\nflowchart LR\n  Draft[Draft] --> Review[Review]\n', '```\n\nStreamed.', '\n\nStill streaming.'))
   await thread(page).getByText('Streaming:').waitFor()
   const streaming = lastResponse(page)
   await until('the open block shown', async () => (await mermaidCode(streaming)).some((t) => t.includes('Draft[Draft] --> Review[Review]')))
   assert.equal(await streaming.locator('[data-diagram]').count(), 0)
   assert.equal(await cancelButton(page).isVisible(), true, 'the turn still running')
   assert.equal(await streaming.getByText('Streamed.').count(), 0, 'its block not whole yet')
-  await shot(page, 'u123-streaming')
+  await shot(page, 'u124-streaming')
   await streaming.getByText('Streamed.').waitFor()
-  await until('drawn once whole', async () => (await diagramsIn(streaming)).length === 1)
+  await until('drawn once whole', async () => (await diagramsIn(streaming)).length === 1, 3_000)
+  assert.equal(await streaming.getByText('Still streaming.').count(), 0, 'drawn while the message streams')
   assert.deepEqual((await diagramsIn(streaming))[0]!.text, ['Draft', 'Review'])
   assert.deepEqual(await mermaidCode(streaming), [])
   // The broken one is still its code block, the thread and the composer whole.
   assert.deepEqual(await mermaidCode(broken), ['flowchart LR\n  Start[Start] --> Stop[\n'])
+  await streaming.getByText('Still streaming.').waitFor()
   await cancelButton(page).waitFor({ state: 'detached' })
   assert.equal(await composerInput(page).isEnabled(), true)
-  await shot(page, 'u123-drawn')
+  await shot(page, 'u124-drawn')
   assert.deepEqual(errors, [])
   await page.context().close()
 })
@@ -3142,12 +3145,12 @@ test('U125 a diagram drawn in the light theme, then dark from the theme switch, 
   const light = await colours()
   // --muted, --foreground and --muted-foreground of each theme (src/index.css); the border a mix of the foreground.
   assert.deepEqual({ node: light.node, label: light.label, edge: light.edge }, { node: 'rgb(239, 233, 222)', label: 'rgb(20, 20, 19)', edge: 'rgb(108, 106, 100)' })
-  await shot(page, 'u124-light')
+  await shot(page, 'u125-light')
   await toggle(page, 'dark')
   const dark = await colours()
   assert.deepEqual({ node: dark.node, label: dark.label, edge: dark.edge }, { node: 'rgb(37, 35, 32)', label: 'rgb(250, 249, 245)', edge: 'rgb(160, 157, 150)' })
   assert.notEqual(dark.border, light.border)
-  await shot(page, 'u124-dark')
+  await shot(page, 'u125-dark')
   await toggle(page, 'light')
   assert.deepEqual(await colours(), light)
   assert.equal(await page.evaluate(() => (window as unknown as { themed?: boolean }).themed), true, 'no reload')
@@ -3198,6 +3201,6 @@ test('U126 a diagram whose clicks go to javascript: and call a function, and who
   assert.equal(dialogs, 0)
   assert.equal(new URL(page.url()).origin, server.url)
   assert.deepEqual(errors, [])
-  await shot(page, 'u125-hostile')
+  await shot(page, 'u126-hostile')
   await page.context().close()
 })
