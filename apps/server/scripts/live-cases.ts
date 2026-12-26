@@ -469,7 +469,7 @@ await check('E30', 'Real harness (opencode)', async () => {
   const out = await until('counters after the turn', async () => ((await view(w.execution))?.outbound?.tunnels ?? 0) > 0 && (await view(w.execution))!.outbound, 15_000)
   const targets = Object.keys(out.targets ?? {})
   assert(turn.status === 'done' && /paris/i.test(answer), `turn ${turn.status}: ${answer.slice(0, 120)}`)
-  assert(out.refused === 0 && targets.every((target) => target === 'api.z.ai:443'), `refused ${String(out.refused)}, ${targets.join(', ')}`)
+  assert(out.refused === 0 && targets.every((target) => target === 'token-plan-ams.xiaomimimo.com:443'), `refused ${String(out.refused)}, ${targets.join(', ')}`)
   await w.stop()
   const end = await w.ended(180_000)
   assert(typeof end.content.anchor === 'string', JSON.stringify(end.content))
@@ -1000,7 +1000,7 @@ await check('C31', 'The accounts\' limits, read through the gateway', async () =
   const declared = [...new Set(((await api('GET', '/api/pools')).pools as Json[]).flatMap((p) => (p.baseProfiles as string[] | undefined) ?? []))].sort()
   const first = (await api('GET', '/api/limits')).limits as Record<string, { windows: { kind: string; usedPercent: number }[]; stale: boolean; error: string | null }>
   const read = Object.keys(first).sort()
-  // Each declared base profile with an endpoint, but those not read: z.ai, its subscription lapsed; and xiaomi, no pool's.
+  // Each declared base profile with an endpoint, but those not read: z.ai, its subscription lapsed; and xiaomi, whatever the pools.
   const expected = [...new Set([...declared, ...LIMITS_WITHOUT_POOL])].filter((p) => Object.hasOwn(LIMIT_ENDPOINTS, p) && !LIMITS_NOT_READ.has(p)).sort()
   assert(canonical(read) === canonical(expected), `declared ${canonical(declared)}, read ${canonical(read)}`)
   for (const [profile, account] of Object.entries(first)) {

@@ -516,7 +516,7 @@ test('U31 the rights folded: the Internet, GitHub with every repository at its w
 })
 
 test('U120 the Internet the only service the picker names: a harness\'s base profile, which the server never offers, never under its service\'s name', () => {
-  const base = ['anthropic', 'zai', 'chatgpt', 'antigravity']
+  const base = ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity']
   const entries = accessEntries(['github:o/a:write', ...base, 'internet'])
   // The Internet first, as its service; the base profiles, were one offered, by their own names as any other profile.
   assert.deepEqual(

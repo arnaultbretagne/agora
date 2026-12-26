@@ -274,7 +274,7 @@ test('C80 a Create and a Scope naming a base profile, OFFERED_PROFILES empty or 
     assert.deepEqual(signer.minted.filter((m) => m.label === `agora ${e.id}`).map((m) => [...m.profiles]), [['anthropic', 'internet', 'agora:read', 'previews']])
     const fresh = await lab.workstream()
     const before = { entries: (await lab.entries(ws)).length, minted: signer.minted.length }
-    for (const base of ['anthropic', 'zai', 'chatgpt', 'antigravity']) {
+    for (const base of ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity']) {
       for (const profiles of [[base], ['internet', base]]) {
         const what = `${offered.join(',') || 'nothing offered'}: ${profiles.join(',')}`
         assert.deepEqual(await lab.command(fresh, 'Create', {}, { pool: 'claude-test', profiles }), { accepted: false, reason: 'unknown_profile' }, `Create, ${what}`)
@@ -302,7 +302,7 @@ test('C79 the server started with OFFERED_PROFILES naming a base profile: it sto
   })
   const env = (offered: string) => ({ GATEWAY_PROXY: '127.0.0.1:9', GRANTS_KEY_FILE: join(dir, 'key.pem'), OFFERED_PROFILES: offered })
   await assert.rejects(Server.start({ db, api: c.api, keys: c.keys, env: env('github:owner/a:write,dropbox:everything') }), /lab exited[\s\S]*unknown profile: dropbox:everything/)
-  for (const base of ['anthropic', 'zai', 'chatgpt', 'antigravity']) {
+  for (const base of ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity']) {
     await assert.rejects(Server.start({ db, api: c.api, keys: c.keys, env: env(`github:owner/a:write,${base},internet`) }), new RegExp(`lab exited[\\s\\S]*base profile, a pool's alone, never offered: ${base}`), base)
   }
   // Positive control: the same offer without it starts, and GET /api/config offers what it lists.

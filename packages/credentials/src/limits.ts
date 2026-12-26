@@ -551,8 +551,8 @@ export interface SubscriptionLimitsOptions {
 export const LIMITS_NOT_READ: ReadonlySet<string> = new Set(['zai'])
 
 /**
- * The accounts read though no pool of the catalogue draws from them (docs/specs/credentials.md, "Limits"): `xiaomi`,
- * the operator's Xiaomi MiMo subscription, which no harness uses.
+ * The accounts read whether or not a pool of the catalogue draws from them (docs/specs/credentials.md, "Limits"):
+ * `xiaomi`, the operator's Xiaomi MiMo subscription.
  */
 export const LIMITS_WITHOUT_POOL: readonly string[] = ['xiaomi']
 

@@ -1,7 +1,7 @@
 # Harness image: the bridge in front of opencode's own ACP server (`opencode acp`), launched by Agent
 # Sandbox in its pools. Built from the repository root:  docker build -f harnesses/opencode/Dockerfile .
-# opencode 1.19.5, a Bun binary, on z.ai's Coding Plan. No credential: ZHIPU_API_KEY below is a
-# marker the gateway replaces. Nothing is fetched at start: the model catalogue is in the image, and
+# opencode 1.19.5, a Bun binary, on Xiaomi MiMo's Token Plan and z.ai's Coding Plan. No credential:
+# XIAOMI_API_KEY and ZHIPU_API_KEY below are markers the gateway replaces. Nothing is fetched at start: the model catalogue is in the image, and
 # the configuration directory is read-only — a writable one makes opencode install a plugin from npm. It is
 # linked as ~/.config/opencode at start (start.sh), not named by XDG_CONFIG_HOME, which everything opencode
 # starts would inherit: Chromium, among others, keeps its profile under it.
@@ -42,6 +42,7 @@ ENV HOME=/home/harness \
     OPENCODE_DISABLE_AUTOUPDATE=true \
     OPENCODE_DISABLE_SHARE=true \
     OPENCODE_DISABLE_LSP_DOWNLOAD=true \
+    XIAOMI_API_KEY=agora-placeholder \
     ZHIPU_API_KEY=agora-placeholder \
     NODE_NO_WARNINGS=1
 USER 10001:10001

@@ -20,6 +20,6 @@ packages with `NPM_CONFIG_PREFIX=/usr/local`: the toolbelt points npm's prefix a
 | --- | --- | --- |
 | `mock/` | `agora-harness-mock` | The lab's mock agent. |
 | `claude-code/` | `agora-harness-claude-code` | claude-code 2.1.322 and claude-agent-acp 0.106.0, no credential in the image. |
-| `opencode/` | `agora-harness-opencode` | opencode 1.19.5 and its own ACP server, on z.ai's Coding Plan; no credential in the image. |
+| `opencode/` | `agora-harness-opencode` | opencode 1.19.5 and its own ACP server, on Xiaomi MiMo's Token Plan and z.ai's Coding Plan; no credential in the image. |
 | `codex/` | `agora-harness-codex` | codex 0.166.0 and codex-acp 2.6.0, on the ChatGPT subscription; a placeholder login in the image. |
 | `antigravity/` | `agora-harness-antigravity` | agy 1.5.13 and its own ACP server, on the cluster's own Google login; a placeholder login in the image. |

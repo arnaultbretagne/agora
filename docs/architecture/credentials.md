@@ -27,7 +27,7 @@ takes it from there only (below, "The token").
 
 ## Profiles and grants
 
-A **profile** is a right expressed for humans: `anthropic`, `zai`, `chatgpt`, `antigravity`, `internet`,
+A **profile** is a right expressed for humans: `anthropic`, `zai`, `xiaomi`, `chatgpt`, `antigravity`, `internet`,
 `github:owner/repo:read`, `github:owner/repo:write`, `vault:read`, `vault:write`, `kubernetes:read`,
 `previews`. Agora compiles each profile into **grants**, which the gateway can check on a request: a host, a
 pattern on the path, the allowed methods, and for an MCP server the tools a call may name.
@@ -36,6 +36,7 @@ pattern on the path, the allowed methods, and for an MCP server the tools a call
 | --- | --- |
 | `anthropic` | `api.anthropic.com`, everything |
 | `zai` | `api.z.ai`, everything |
+| `xiaomi` | `POST token-plan-ams.xiaomimimo.com/v1/chat/completions` |
 | `chatgpt` | `chatgpt.com` on `/backend-api/codex…` and `/backend-api/wham…` |
 | `antigravity` | `daily-cloudcode-pa.googleapis.com` on `/v1internal:…`, and `GET www.googleapis.com/oauth2/v2/userinfo` |
 | `internet` | `*`, everything: any host without a credential of its own |
@@ -70,7 +71,7 @@ Obsidian vault's server; without, none.
 A harness may need its services before anyone uses it: claude-code's SDK initializes against
 Anthropic, and without a way out it retries for some twenty seconds. So the pool says which
 services its harness needs from the start — its **base profiles**, `anthropic` for claude-code,
-`zai` for opencode, `chatgpt` for codex, `antigravity` for agy, none for the mock — and Agora treats every pool alike.
+`zai` and `xiaomi` for opencode, `chatgpt` for codex, `antigravity` for agy, none for the mock — and Agora treats every pool alike.
 
 | Moment | The bridge's token |
 | --- | --- |
@@ -214,6 +215,6 @@ whatever its renewals; the operator logs in again before then.
 
 The reads are few: when someone looks, and at most once every five minutes. z.ai's is not read for now, its subscription lapsed: its endpoint stays in the code, to be read again.
 
-One account is read though no profile draws from it: the operator's Xiaomi MiMo Token Plan, which no harness uses. It
+One account is read whether or not a pool draws from it: the operator's Xiaomi MiMo Token Plan. It
 has no 5-hour or weekly window, only a quota of credits for its billing period, a month or a year, and the header shows
 that period as a window of its own.
