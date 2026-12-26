@@ -102,6 +102,29 @@ describe('profiles', () => {
     for (const [host, method, path, expected] of cases) assert.equal(allowed(grants, host, method, path), expected, `${method} ${host}${path}`)
   })
 
+  it('C93 xiaomi opens inference on the Token Plan\'s European host, a POST on one path; neither the plan\'s consumption nor another region', () => {
+    const grants = compileProfile('xiaomi')
+    const host = 'token-plan-ams.xiaomimimo.com'
+    assert.deepEqual(grants, [{ host, path: '^/v1/chat/completions$', methods: ['POST'] }])
+    const cases: [string, string, string, boolean][] = [
+      [host, 'POST', '/v1/chat/completions', true],
+      [host, 'GET', '/v1/chat/completions', false],
+      [host, 'POST', '/v1/chat/completions?x=1', false],
+      [host, 'POST', '/v1/chat/completions/x', false],
+      [host, 'GET', '/v1/platform/token_plan', false],
+      [host, 'GET', '/v1/models', false],
+      [host, 'POST', '/v1/audio/speech', false],
+      ['token-plan-cn.xiaomimimo.com', 'POST', '/v1/chat/completions', false],
+      ['token-plan-sgp.xiaomimimo.com', 'POST', '/v1/chat/completions', false],
+      ['api.xiaomimimo.com', 'POST', '/v1/chat/completions', false],
+      ['api.z.ai', 'POST', '/api/coding/paas/v4/chat/completions', false],
+    ]
+    for (const [h, method, path, expected] of cases) assert.equal(allowed(grants, h, method, path), expected, `${method} ${h}${path}`)
+    assert.equal(allowedOnline(grants, 'POST', '/v1/chat/completions'), false, 'no grant on the Internet')
+    // A pool may declare it, beside z.ai: opencode's.
+    assert.deepEqual(baseProfiles('zai,xiaomi'), { profiles: ['zai', 'xiaomi'], refused: null })
+  })
+
   it('zai opens the whole z.ai API host, and nothing of Anthropic', () => {
     const grants = compileProfile('zai')
     assert.deepEqual(grants, [{ host: 'api.z.ai' }])
@@ -342,9 +365,8 @@ describe('profiles', () => {
     ]
     for (const [h, method, path, expected] of cases) assert.equal(allowed(grants, h, method, path), expected, `${method} ${h}${path}`)
     assert.equal(allowedOnline(grants, 'GET', '/v1/platform/token_plan'), false, 'no grant on the Internet')
-    // Never an execution's: no base profile, nor `limits`, opens it.
-    assert.equal(BASE_PROFILES.has('xiaomi'), false)
-    assert.throws(() => compileProfile('xiaomi'), ProfileRefused)
+    // Never an execution's: the base profile `xiaomi` does not open it, and `limits` is none.
+    assert.equal(allowed(compileProfile('xiaomi'), host, 'GET', '/v1/platform/token_plan'), false)
     assert.throws(() => compileProfile('limits'), ProfileRefused)
   })
 
@@ -563,7 +585,7 @@ describe('GrantSigner', () => {
   })
 
   it('C79 a base profile is never offered: OFFERED_PROFILES and the signer refuse each, as an unknown profile; offers says false, even listed; the others offered as before', () => {
-    assert.deepEqual([...BASE_PROFILES], ['anthropic', 'zai', 'chatgpt', 'antigravity'])
+    assert.deepEqual([...BASE_PROFILES], ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity'])
     const keyFile = join(mkdtempSync(join(tmpdir(), 'grants-')), 'key.pem')
     const signer = (offered: string[]) => new GrantSigner({ proxy: 'g:1', keyFile, keyId: 'k', issuer: 'i', audience: 'a', offered })
     // Positive control: the same offer without them is read, and offers what it lists.

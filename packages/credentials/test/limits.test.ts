@@ -347,7 +347,7 @@ describe('the reads', () => {
     assert.equal(calls.length, 6)
   })
 
-  it('C87 xiaomi is read though no pool draws from it; the other accounts only as the pools declare them', async () => {
+  it('C87 xiaomi is read whether or not a pool draws from it; the other accounts only as the pools declare them', async () => {
     assert.deepEqual(LIMITS_WITHOUT_POOL, ['xiaomi'])
     const answer = async (input: GatewayGet) => ({ status: 200, body: JSON.stringify(ANSWERS[byHost(input)]) })
     // Pools on `chatgpt` and a repository's profile: no pool declares xiaomi, nor Claude.

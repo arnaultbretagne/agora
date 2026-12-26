@@ -426,7 +426,7 @@ writing NAME in the workspace after N seconds), reads a file of its workspace (`
 | E22 | Real harness (claude-code) | Real `initialize` and `session/new`; anchor pushed and restored. |
 | E27 | Agora away while the adapter writes | Unread output arrives complete, in order; the pipe bounds memory and eventually blocks the writer. |
 | E29 | Restore onto an adapter that opens its files at start | Declared by its image: the anchor placed before `initialize`, the adapter restarted onto it, the agent remembers. Refused (409) once a line has reached the adapter; without the declaration, the anchor goes unseen. |
-| E30 | Real harness (opencode) | Real `initialize` and `session/new` on a warm Pod; a turn on GLM through the gateway, its only way out `api.z.ai`; anchor pushed, then restored by a restart, the agent remembers. |
+| E30 | Real harness (opencode) | Real `initialize` and `session/new` on a warm Pod; a turn on MiMo, the pool's default, through the gateway, its only way out `token-plan-ams.xiaomimimo.com`; anchor pushed, then restored by a restart, the agent remembers. |
 | E31 | Real harness (codex) | Real `initialize` and `session/new` on a warm Pod; a turn on the ChatGPT subscription through the gateway, its only way out `chatgpt.com`; anchor pushed, then restored, the agent remembers. |
 | E32 | A Pod starting | `AGENTS.md` in the workspace, byte for byte the bridge's text, there when the adapter starts. |
 | E33 | claude-code, opencode and codex, each in a new Session, asked where their access is written | Each answers `~/.agora/access.json` without a tool call: the workspace's `AGENTS.md` was loaded. |

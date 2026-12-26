@@ -106,6 +106,8 @@ export function compileProfile(profile: string): Grant[] {
   if (profile === 'anthropic') return [{ host: 'api.anthropic.com' }]
   // z.ai (GLM): its OpenAI- and Anthropic-compatible APIs share the host.
   if (profile === 'zai') return [{ host: 'api.z.ai' }]
+  // Xiaomi MiMo's Token Plan, Europe: inference alone, as opencode calls it. The plan's consumption is the `limits` grant's.
+  if (profile === 'xiaomi') return [{ host: 'token-plan-ams.xiaomimimo.com', path: '^/v1/chat/completions$', methods: ['POST'] }]
   // ChatGPT, for codex: only its backend's codex and account paths — the session reaches the whole
   // account, conversations included.
   if (profile === 'chatgpt') return [{ host: 'chatgpt.com', path: '^/backend-api/(codex|wham)(/[^?]*)?(\\?.*)?$' }]
@@ -175,7 +177,7 @@ const OWN_PROFILES: Readonly<Record<string, () => Grant[]>> = {
  * What a pool may declare for its warm Pods (docs/specs/credentials.md, "Base profiles"): a service, never a repository nor the
  * Internet. A harness's infrastructure, a pool's alone: never offered, never named by a Create, a Scope or a delegate's `rights`.
  */
-export const BASE_PROFILES: ReadonlySet<string> = new Set(['anthropic', 'zai', 'chatgpt', 'antigravity'])
+export const BASE_PROFILES: ReadonlySet<string> = new Set(['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity'])
 
 /** The annotation on a SandboxWarmPool that declares its base profiles, separated by commas. */
 export const BASE_PROFILES_ANNOTATION = 'agora.bretagne.dev/base-profiles'
@@ -269,7 +271,7 @@ export class GrantSigner {
   describe(): { proxy: string; profiles: string[]; base: string[]; offered: string[] } {
     return {
       proxy: this.options.proxy,
-      profiles: ['anthropic', 'zai', 'chatgpt', 'antigravity', 'internet', 'github:<owner>/<repo>:read', 'github:<owner>/<repo>:review', 'github:<owner>/<repo>:write', 'vault:read', 'vault:write', 'kubernetes:read', 'previews'],
+      profiles: ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity', 'internet', 'github:<owner>/<repo>:read', 'github:<owner>/<repo>:review', 'github:<owner>/<repo>:write', 'vault:read', 'vault:write', 'kubernetes:read', 'previews'],
       base: [...BASE_PROFILES],
       // The defaults are every execution's already: never offered (docs/specs/credentials.md, "Default profiles").
       offered: this.offered.filter((profile) => !DEFAULT_PROFILES.includes(profile)),

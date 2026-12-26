@@ -119,7 +119,7 @@ test('C80 spawn_agent giving a base profile, OFFERED_PROFILES empty or listing o
     const c = await client(t, url, execution)
     const children = async () => Number(((await db.admin.query('SELECT count(*) AS n FROM workstreams WHERE parent=$1', [ws])).rows[0] as { n: string }).n)
     const before = { entries: (await lab.entries(ws)).length, minted: signer.minted.length }
-    for (const base of ['anthropic', 'zai', 'chatgpt', 'antigravity']) {
+    for (const base of ['anthropic', 'zai', 'xiaomi', 'chatgpt', 'antigravity']) {
       // Alone, which the delegator does not hold and would otherwise ask the person for, and beside a right it holds.
       for (const rights of [[base], ['internet', base]]) {
         const refused = (await c.callTool({ name: 'spawn_agent', arguments: { instructions: 'a task', rights } })) as Text
